@@ -31,6 +31,31 @@ const result = await kazuni.send.email({
 | `subject` | `string` | Yes | The email subject line. |
 | `html` | `string` | Yes | The HTML body of the email. |
 | `text` | `string` | No | A plain-text fallback body. When omitted, recipients whose email client doesn't render HTML see no fallback content. |
+| `attachments` | `EmailAttachment[]` | No | Files to attach, from SDK 0.7.0. See [Attachments](#attachments). |
+
+## Attachments
+
+Each attachment is `{ filename, contentType, content }`. `content` can be a base64 string, or raw
+bytes (a `Uint8Array` or Node `Buffer`) that the SDK encodes for you.
+
+```typescript
+import { readFile } from "node:fs/promises";
+
+await kazuni.send.email({
+  from: "Acme <billing@acme.example>",
+  to: "customer@example.com",
+  subject: "Your invoice",
+  html: "<p>Your invoice is attached.</p>",
+  attachments: [
+    { filename: "Invoice 1042.pdf", contentType: "application/pdf", content: await readFile("invoice.pdf") },
+  ],
+});
+```
+
+You can send up to 10 files and 10 MB in total. Allowed types are PDF, PNG, JPEG, GIF, CSV, plain
+text and calendar (`.ics`) files. The hosted API caps the whole request at 4.5 MB, and base64 adds
+about a third, so keep attachments under about 3 MB in total there. The full rules are in the
+[API reference](/docs/sdk/api-reference#attachments).
 
 ## Response
 
