@@ -163,6 +163,7 @@ Send a single transactional email. Requires an API key with the **Send email** p
 | `subject` | `string` | Yes | Max 998 characters. |
 | `html` | `string` | Yes | The HTML body. |
 | `text` | `string` | No | Plain-text fallback. |
+| `attachments` | `array` | No | Files to attach. See [Attachments](#attachments). |
 
 ```bash
 curl -X POST https://api.usekazuni.com/v1/emails/send \
@@ -176,6 +177,28 @@ curl -X POST https://api.usekazuni.com/v1/emails/send \
     "text": "Thanks for signing up."
   }'
 ```
+
+### Attachments
+
+Each entry is `{ "filename": string, "contentType": string, "content": string }`, where `content`
+is the file encoded as base64.
+
+```json
+"attachments": [
+  { "filename": "Invoice 1042.pdf", "contentType": "application/pdf", "content": "JVBERi0xLjcK..." }
+]
+```
+
+| Rule | Limit |
+|---|---|
+| Number of files | 1 to 10 |
+| Total size | 10 MB, measured after base64 decoding |
+| `contentType` | `application/pdf`, `image/png`, `image/jpeg`, `image/gif`, `text/csv`, `text/plain`, `text/calendar` |
+| `filename` | 1 to 255 characters: letters, digits, spaces and `. _ - ( ) + , & '`. It must not start with a dot and cannot contain a path. |
+
+The whole request body on `api.usekazuni.com` is capped at 4.5 MB. Base64 makes a file about a
+third larger, so in practice attachments on the hosted API should stay under about 3 MB in total.
+A larger request is rejected with `413` before it reaches Kazuni.
 
 **Success response** - `202 Accepted`
 
@@ -194,7 +217,9 @@ delivered. Poll `GET /v1/emails/:id` (below) to see what actually happened.
 | `401` | `{ "error": "Invalid API key" }` | Missing, malformed, or revoked key. |
 | `403` | `{ "error": "API key lacks required permission: send" }` | Key doesn't have the send permission. |
 | `403` | `{ "error": "Domain <domain> is not verified for sending. Verify it in the dashboard first." }` | `from` domain isn't verified. |
+| `413` | | Request body over 4.5 MB on the hosted API, usually because of attachments. |
 | `429` | `{ "error": "Rate limit exceeded" }` | Daily send quota exceeded. |
+| `503` | `{ "error": "Attachments could not be stored, try again", "code": "attachments_unavailable" }` | The attachments could not be saved. Nothing was sent and no credit was used, so it is safe to retry. |
 
 ## GET /v1/emails/:id
 
